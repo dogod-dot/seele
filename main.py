@@ -100,8 +100,29 @@ BASE_REQUIREMENT = (
 )
 
 
+def _mark_temp(part):
+    """把内容块标记为「仅本轮有效，不进历史」。
+
+    不同版本方法名不一致（上游源码是 mark_as_temp，部分文档写作 make_as_temp），
+    谁存在就调谁；都不存在时直接置内部标记，绝不抛错、也绝不回退去改 system_prompt。
+    """
+    for name in ("mark_as_temp", "make_as_temp"):
+        fn = getattr(part, name, None)
+        if callable(fn):
+            try:
+                return fn()
+            except Exception:  # noqa: BLE001
+                continue
+    for attr in ("_no_save", "no_save"):
+        try:
+            setattr(part, attr, True)
+        except Exception:  # noqa: BLE001
+            pass
+    return part
+
+
 @register("astrbot_plugin_seele", "狗魔番茄酱",
-          "语言表达 + 内驱力引擎：说人话、看场合、自己会想", "1.0.1",
+          "语言表达 + 内驱力引擎：说人话、看场合、自己会想", "1.0.2",
           "https://github.com/dogod-dot/seele")
 class Seele(Star):
     def __init__(self, context: Context, config: dict | None = None):
@@ -283,21 +304,14 @@ class Seele(Star):
 
             if extra:
                 text = "\n".join(extra)[:1600]
-                injected = False
-                # 正路：作为逐轮临时内容块追加，不进历史、不动 system_prompt
-                if TextPart is not None:
-                    try:
-                        parts = getattr(req, "extra_user_content_parts", None)
-                        if parts is not None:
-                            parts.append(TextPart(text=text).mark_as_temp())
-                            injected = True
-                    except Exception as exc:  # noqa: BLE001
-                        logger.debug("[seele] extra_user_content_parts 不可用: %s", exc)
-                # 降级：老版本 AstrBot 没有这个字段，才退回 system_prompt
-                if not injected:
-                    req.system_prompt = ((getattr(req, "system_prompt", "") or "")
-                                         + "\n\n" + text)
-                    logger.debug("[seele] 已降级为 system_prompt 注入")
+                parts = getattr(req, "extra_user_content_parts", None)
+                if TextPart is not None and isinstance(parts, list):
+                    # 正路：逐轮临时内容块，不进历史、不动 system_prompt
+                    parts.append(_mark_temp(TextPart(text=text)))
+                else:
+                    # 该版本不支持就本轮不注入。绝不改写 system_prompt，
+                    # 那会让模型侧上下文缓存整段失效。
+                    logger.debug("[seele] 该版本无 extra_user_content_parts，本轮跳过注入")
         except Exception as exc:  # noqa: BLE001
             logger.debug("[seele] 注入失败: %s", exc)
 

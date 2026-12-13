@@ -1,0 +1,153 @@
+{
+  "enabled": {
+    "type": "bool",
+    "description": "总开关",
+    "default": true
+  },
+  "persona_mode": {
+    "type": "string",
+    "description": "人格来源：auto=用当前会话生效的人格（推荐）；custom=用下面填的 persona_id",
+    "default": "auto",
+    "options": ["auto", "custom"]
+  },
+  "persona_id": {
+    "type": "string",
+    "description": "persona_mode=custom 时生效，填 AstrBot 人格的 id",
+    "default": ""
+  },
+  "tone_notes": {
+    "type": "text",
+    "description": "你最想让她记住的一条说话要求（会拼进生成提示）。留空则用内置的通用要求",
+    "default": ""
+  },
+  "profanity_level": {
+    "type": "int",
+    "description": "默认嘴臭档位：0=不损 1=轻微拆台 2=互损（默认） 3=放开骂。会被单句消息动态覆盖",
+    "default": 2
+  },
+  "profanity_words": {
+    "type": "string",
+    "description": "允许她用的脏字（逗号分隔）。留空则用通用词表。填你自己的更贴合人设",
+    "default": ""
+  },
+  "profanity_insults": {
+    "type": "string",
+    "description": "允许她骂到人身上的词（逗号分隔）。留空用通用词表",
+    "default": ""
+  },
+  "rewrite_enabled": {
+    "type": "bool",
+    "description": "改写层：把模型的原始回复改写成聊天口气（强烈建议开）",
+    "default": true
+  },
+  "rewrite_timeout": {
+    "type": "int",
+    "description": "改写调用超时（秒）",
+    "default": 14
+  },
+  "candidates": {
+    "type": "int",
+    "description": "一次生成几条候选：3=干净/带态度/最冲；4=再多一条「往下玩」（推荐 4）",
+    "default": 4
+  },
+  "max_chars": {
+    "type": "int",
+    "description": "单条回复字数上限，超了扣分。一般 45-60 合适",
+    "default": 50
+  },
+  "split_enabled": {
+    "type": "bool",
+    "description": "把长回复按逗号切成几条发（像真人连发）",
+    "default": true
+  },
+  "memory_enabled": {
+    "type": "bool",
+    "description": "记住对话里的关键事，之后回话时带上",
+    "default": true
+  },
+  "image_context_enabled": {
+    "type": "bool",
+    "description": "他发图片时，提示模型先描述画面细节再评价",
+    "default": true
+  },
+  "drives_enabled": {
+    "type": "bool",
+    "description": "内驱力总开关（关掉就只做语言改写，不自己冒念头）",
+    "default": true
+  },
+  "tick_minutes": {
+    "type": "int",
+    "description": "驱动推进间隔（分钟），不花 token",
+    "default": 15
+  },
+  "think_threshold": {
+    "type": "float",
+    "description": "任一驱动压力过这个值才冒念头",
+    "default": 0.5
+  },
+  "deep_enabled": {
+    "type": "bool",
+    "description": "开启深念头五阶段漫游（命中率低，但出真东西）",
+    "default": true
+  },
+  "deep_per_day": {
+    "type": "int",
+    "description": "每天最多跑几次深念头",
+    "default": 2
+  },
+  "deep_min_gap_hours": {
+    "type": "int",
+    "description": "两次深念头至少隔几小时",
+    "default": 8
+  },
+  "shallow_per_day": {
+    "type": "int",
+    "description": "每天最多生成几个浅念头",
+    "default": 10
+  },
+  "proactive_enabled": {
+    "type": "bool",
+    "description": "允许她主动给你发消息。关掉就只在自己心里想，不说",
+    "default": false
+  },
+  "speak_per_day": {
+    "type": "int",
+    "description": "每天最多主动发几条",
+    "default": 3
+  },
+  "speak_min_gap_minutes": {
+    "type": "int",
+    "description": "两条主动消息至少隔几分钟",
+    "default": 90
+  },
+  "quiet_hours": {
+    "type": "string",
+    "description": "静默时段（24 小时制，逗号分隔），例如 1,2,3,4,5,6,7",
+    "default": "1,2,3,4,5,6,7"
+  },
+  "max_unanswered": {
+    "type": "int",
+    "description": "连续几条主动没被理就自己闭嘴",
+    "default": 2
+  },
+  "speak_threshold": {
+    "type": "float",
+    "description": "开口分数门槛，越高越安静。0.30 是「该说就说」的平衡点",
+    "default": 0.3
+  },
+  "dedup_days": {
+    "type": "int",
+    "description": "多少天内说过的话不许重复",
+    "default": 30
+  },
+  "dedup_similarity": {
+    "type": "float",
+    "description": "相似度超过多少算重复（0-1）",
+    "default": 0.72
+  },
+  "backup_keep": {
+    "type": "int",
+    "description": "数据库按天备份保留几份",
+    "default": 14
+  }
+}

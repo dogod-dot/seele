@@ -34,6 +34,7 @@ except Exception:  # noqa: BLE001
 try:
     from astrbot.core.utils.astrbot_path import get_astrbot_plugin_data_path
 except Exception:  # noqa: BLE001
+    # 缺失时 _resolve_data_dir 会直接报错，不会偷偷写到插件目录
     get_astrbot_plugin_data_path = None
 
 try:
@@ -122,7 +123,7 @@ def _mark_temp(part):
 
 
 @register("astrbot_plugin_seele", "狗魔番茄酱",
-          "语言表达 + 内驱力引擎：说人话、看场合、自己会想", "1.0.2",
+          "语言表达 + 内驱力引擎：说人话、看场合、自己会想", "1.0.3",
           "https://github.com/dogod-dot/seele")
 class Seele(Star):
     def __init__(self, context: Context, config: dict | None = None):
@@ -154,17 +155,19 @@ class Seele(Star):
     PLUGIN_NAME = "astrbot_plugin_seele"
 
     def _resolve_data_dir(self) -> str:
-        """插件数据放在 data/plugin_data/<插件名>，随 AstrBot 一起迁移和审计。"""
-        if get_astrbot_plugin_data_path is not None:
-            try:
-                p = os.path.join(get_astrbot_plugin_data_path(), self.PLUGIN_NAME)
-                os.makedirs(p, exist_ok=True)
-                return p
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("[seele] 取 plugin_data 目录失败，回退到插件目录: %s", exc)
-        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-        os.makedirs(p, exist_ok=True)
-        return p
+        """插件数据目录：一律 data/plugin_data/<插件名>。
+
+        不设回退。写到插件目录会绕过 AstrBot 的数据迁移与审计，
+        而且卸载插件时数据会被一起删掉。
+        """
+        if get_astrbot_plugin_data_path is None:
+            raise RuntimeError(
+                "当前 AstrBot 版本不提供 get_astrbot_plugin_data_path()，"
+                "Seele 需要它把数据放在 data/plugin_data/ 下。请升级 AstrBot。"
+            )
+        path = os.path.join(get_astrbot_plugin_data_path(), self.PLUGIN_NAME)
+        os.makedirs(path, exist_ok=True)
+        return path
 
     # ------------------------------------------------ 配置
     def _cfg(self, k, d=None):

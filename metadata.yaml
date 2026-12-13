@@ -25,7 +25,7 @@ desc: |
   都能在配置里改成你自己的。
 author: 狗魔番茄酱
 repo: https://github.com/dogod-dot/seele
-version: 1.0.0
+version: 1.0.1
 astrbot_version: ">=4.0.0"
 tags:
   - 语言

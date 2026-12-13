@@ -24,6 +24,18 @@ from astrbot.api import logger
 from astrbot.api.event import AstrMessageEvent, filter
 from astrbot.api.star import Context, Star, register
 
+# 逐轮临时内容必须走 extra_user_content_parts，不能改写 system_prompt，
+# 否则会破坏模型侧的上下文缓存命中率。
+try:
+    from astrbot.core.agent.message import TextPart
+except Exception:  # noqa: BLE001
+    TextPart = None  # 老版本降级
+
+try:
+    from astrbot.core.utils.astrbot_path import get_astrbot_plugin_data_path
+except Exception:  # noqa: BLE001
+    get_astrbot_plugin_data_path = None
+
 try:
     from .engine import drive as D
     from .engine import rewrite as R
@@ -89,15 +101,14 @@ BASE_REQUIREMENT = (
 
 
 @register("astrbot_plugin_seele", "狗魔番茄酱",
-          "语言表达 + 内驱力引擎：说人话、看场合、自己会想", "1.0.0",
+          "语言表达 + 内驱力引擎：说人话、看场合、自己会想", "1.0.1",
           "https://github.com/dogod-dot/seele")
 class Seele(Star):
     def __init__(self, context: Context, config: dict | None = None):
         super().__init__(context)
         self.context = context
         self.cfg = {**DEFAULTS, **(config or {})}
-        self._dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
-        os.makedirs(self._dir, exist_ok=True)
+        self._dir = self._resolve_data_dir()
         self.store = ST.Store(os.path.join(self._dir, "seele.db"),
                               int(self._num("backup_keep", 14)))
         try:
@@ -117,6 +128,22 @@ class Seele(Star):
         self._api = None
         self._start_loop()
         logger.info("[seele] 已加载")
+
+    # ------------------------------------------------ 数据目录
+    PLUGIN_NAME = "astrbot_plugin_seele"
+
+    def _resolve_data_dir(self) -> str:
+        """插件数据放在 data/plugin_data/<插件名>，随 AstrBot 一起迁移和审计。"""
+        if get_astrbot_plugin_data_path is not None:
+            try:
+                p = os.path.join(get_astrbot_plugin_data_path(), self.PLUGIN_NAME)
+                os.makedirs(p, exist_ok=True)
+                return p
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("[seele] 取 plugin_data 目录失败，回退到插件目录: %s", exc)
+        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
+        os.makedirs(p, exist_ok=True)
+        return p
 
     # ------------------------------------------------ 配置
     def _cfg(self, k, d=None):
@@ -255,8 +282,22 @@ class Seele(Star):
                 pass
 
             if extra:
-                req.system_prompt = ((getattr(req, "system_prompt", "") or "")
-                                     + "\n\n" + "\n".join(extra))[:1600]
+                text = "\n".join(extra)[:1600]
+                injected = False
+                # 正路：作为逐轮临时内容块追加，不进历史、不动 system_prompt
+                if TextPart is not None:
+                    try:
+                        parts = getattr(req, "extra_user_content_parts", None)
+                        if parts is not None:
+                            parts.append(TextPart(text=text).mark_as_temp())
+                            injected = True
+                    except Exception as exc:  # noqa: BLE001
+                        logger.debug("[seele] extra_user_content_parts 不可用: %s", exc)
+                # 降级：老版本 AstrBot 没有这个字段，才退回 system_prompt
+                if not injected:
+                    req.system_prompt = ((getattr(req, "system_prompt", "") or "")
+                                         + "\n\n" + text)
+                    logger.debug("[seele] 已降级为 system_prompt 注入")
         except Exception as exc:  # noqa: BLE001
             logger.debug("[seele] 注入失败: %s", exc)
 
